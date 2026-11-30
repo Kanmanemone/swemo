@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -121,14 +120,11 @@ private fun MemoScreen(
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
 
-    val currentOnClearAllClick by rememberUpdatedState(onClearAllClick)
-
-    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 입력란 포커스를 풀고 지우기 버튼과 같이 에디터를 비운다
+    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 입력란 포커스를 푼다 (에디터는 카테고리를 옮길 때만 비운다)
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.targetValue }.collect {
             if (it == DrawerValue.Open) {
                 focusManager.clearFocus()
-                currentOnClearAllClick()
             }
         }
     }

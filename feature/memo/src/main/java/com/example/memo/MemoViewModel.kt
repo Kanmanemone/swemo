@@ -91,6 +91,16 @@ class MemoViewModel @Inject constructor(
         }
     }
 
+    // 화면에 보이는 카테고리가 바뀌면(선택, 추가, 삭제 등 이유를 가리지 않고) 에디터를 비운다
+    init {
+        viewModelScope.launch {
+            selectedCategory
+                .map { category -> category?.id }
+                .distinctUntilChanged()
+                .collect { resetEditor() }
+        }
+    }
+
     // states
     val uiState: StateFlow<MemoUiState> = combine(
         categories,
