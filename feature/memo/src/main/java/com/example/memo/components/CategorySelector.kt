@@ -3,6 +3,7 @@ package com.example.memo.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -78,7 +79,10 @@ internal fun CategorySelector(
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = paddingValues, // 목록이 topBar·내비게이션 바 밑까지 깔리고, 맨 처음·끝 항목만 비켜 선다
+            contentPadding = PaddingValues(
+                top = paddingValues.calculateTopPadding(),
+                bottom = paddingValues.calculateBottomPadding() + 56.dp + (16.dp * 2), // 마지막 항목이 FAB 뒤에 가리지 않게 FAB 높이 + FAB 윗 여백 + FAB 아래 여백을 포함
+            ),
         ) {
             items(
                 items = categoriesInOrder,
