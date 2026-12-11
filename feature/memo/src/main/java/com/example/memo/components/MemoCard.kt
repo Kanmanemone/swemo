@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.example.designsystem.theme.SwemoTheme
@@ -24,8 +26,8 @@ import com.example.model.MemoContent
 import com.example.ui.DevicePreviews
 
 /**
- * 메모 내용과 메뉴만 그린다. 탭·길게 누르기는 받지 않는다.
- * 내용을 그리는 TextField가 disabled여도 터치를 소비하므로, 터치는 호출부가 이 카드 위에 덮은 레이어로 받는다.
+ * 메모 내용과 메뉴를 그린다. [editorState]가 있으면 직접 텍스트 입력을 받고,
+ * 평소에는 disabled TextField가 터치를 소비하므로 호출부가 카드 위에 덮은 레이어로 탭·길게 누르기를 받는다.
  */
 /** 카드 모양. 카드 위에 덮는 터치 레이어도 같은 모양으로 잘라야 하므로 한 곳에서 정한다 */
 internal val MemoCardShape: Shape
@@ -35,15 +37,15 @@ internal val MemoCardShape: Shape
 internal fun MemoCard(
     memo: Memo,
     modifier: Modifier = Modifier,
-    isEditing: Boolean = false,
+    editorState: MemoEditorState? = null,
     isMenuExpanded: Boolean = false,
     onMenuExpandedChange: (Boolean) -> Unit = {},
     onMoveCategoryClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},
 ) {
-    // TextFieldState는 생성 후 memo.contents가 바뀌어도 텍스트를 자동으로 갱신하지 않는다.
-    // MemoFeed가 같은 id의 카드를 재사용하므로, 내용이 바뀌면 상태를 다시 만들어 최신 내용을 표시한다.
-    val state = remember(memo.contents) { bulletedListTextFieldState(memo.contents.toBulletedListText()) }
+    val state = editorState?.textFieldState
+        ?: remember(memo.contents) { bulletedListTextFieldState(memo.contents.toBulletedListText()) }
+    val isEditing = editorState != null
 
     Box(modifier = modifier.fillMaxWidth()) {
         Card(
@@ -54,9 +56,14 @@ internal fun MemoCard(
         ) {
             BulletedListTextField(
                 state = state,
-                modifier = Modifier.padding(16.dp),
-                enabled = false, // 편집 막기. 글자색은 textStyle로 직접 주므로 흐려지지 않는다
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .then(editorState?.let { Modifier.focusRequester(it.focusRequester) } ?: Modifier),
+                enabled = isEditing, // 편집 중이 아니면 막기. 글자색은 textStyle로 직접 주므로 흐려지지 않는다
                 textStyle = bulletedListTextStyle(),
+                // 첫 클릭에서는 포커스(커서)만 주고, 편집할 위치를 다시 탭할 때 IME가 뜨게 한다
+                keyboardOptions = if (isEditing) KeyboardOptions(showKeyboardOnFocus = false) else KeyboardOptions.Default,
             )
         }
 
