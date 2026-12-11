@@ -1,4 +1,4 @@
-package com.example.swemo.ui
+package com.keenel.swemo.ui
 
 import androidx.compose.runtime.Composable
 import com.example.memo.MemoScreen
