@@ -112,6 +112,7 @@ internal class ReorderableState {
 
 /** 끌리는 항목은 손가락 위치로 옮겨 그리고(레이아웃 자리는 그대로), 나머지 항목은 자리가 바뀔 때 애니메이션으로 옮긴다. */
 internal fun Modifier.draggedItem(itemScope: LazyItemScope, dragState: ReorderableState, key: Any, listState: LazyListState): Modifier {
+    if (dragState.key == null) return this
     val base: Modifier = if (dragState.key == key) {
         this // 끌리는 항목: 손가락을 따라가야 하니 애니메이션 없음
     } else {
