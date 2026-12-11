@@ -1,5 +1,6 @@
 package com.example.memo.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -60,16 +61,20 @@ internal fun MemoFeed(
     }
 
     // 드래그 중에는 화면 순서를 여기서 바꾸고, 손을 뗄 때만 저장한다
+    var lastMemoCount by remember { mutableStateOf(0) }
     var itemsInListOrder by remember(memos) {
-        // 맨 아래에 있었다면 key 기준 위치 유지 대신 맨 아래를 보여줘 새 메모가 보이게 한다. 스크롤해 둔 상태면 그대로 둔다
-        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) listState.requestScrollToItem(0)
-        mutableStateOf(memos.asReversed())
+        // 최초 로드이거나 맨 아래에 있을 때 새 메모가 추가된 경우에만 맨 아래로 맞춘다 (편집 자동 저장 시에는 스크롤 간섭 없음)
+        val grew = memos.size > lastMemoCount
+        val shouldScrollToBottom = (lastMemoCount == 0 && memos.isNotEmpty()) || (grew && !listState.canScrollForward)
+        lastMemoCount = memos.size
+        if (shouldScrollToBottom) listState.requestScrollToItem(memos.lastIndex)
+        mutableStateOf(memos)
     }
 
     LazyColumn(
         modifier = modifier,
         state = listState,
-        reverseLayout = true,
+        verticalArrangement = Arrangement.Bottom,
         contentPadding = contentPadding,
     ) {
         items(
@@ -81,7 +86,7 @@ internal fun MemoFeed(
             val isEditing = memoEditorState != null
 
             Box(
-                // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다 (reverseLayout이라 아래쪽)
+                // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다
                 modifier = Modifier
                     .draggedItem(this, dragState, memo.id, listState)
                     .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
@@ -106,7 +111,7 @@ internal fun MemoFeed(
                                 dragState = dragState,
                                 listState = listState,
                                 onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to) },
-                                onDragEnd = { onMemoPositionsChange(itemsInListOrder.asReversed().map(Memo::id)) },
+                                onDragEnd = { onMemoPositionsChange(itemsInListOrder.map(Memo::id)) },
                                 onLongPress = {
                                     focusManager.clearFocus() // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
                                     onStopEditing()

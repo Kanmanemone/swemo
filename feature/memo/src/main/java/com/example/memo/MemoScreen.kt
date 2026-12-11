@@ -20,6 +20,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -218,20 +219,22 @@ private fun MemoScreen(
                     )
                 },
             ) { paddingValues ->
-                MemoFeed(
-                    memos = uiState.memos,
-                    editingMemoId = editingMemoId,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = paddingValues, // 목록이 bar 밑까지 깔리고, 맨 처음·끝 항목만 bar를 비켜 선다
-                    onMemoClick = { onEditingMemoIdChange(it.id) },
-                    onMemoChange = onMemoChange,
-                    onStopEditing = stopEditing,
-                    onMemoMoveCategoryClick = { memo ->
-                        onDialogRequested(MemoScreenDialog.MemoMove(memoId = memo.id, categoryId = memo.categoryId))
-                    },
-                    onMemoDeleteClick = onDeleteMemoClick,
-                    onMemoPositionsChange = onMemoPositionsChange,
-                )
+                key(selectedCategory.id) {
+                    MemoFeed(
+                        memos = uiState.memos,
+                        editingMemoId = editingMemoId,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = paddingValues, // 목록이 bar 밑까지 깔리고, 맨 처음·끝 항목만 bar를 비켜 선다
+                        onMemoClick = { onEditingMemoIdChange(it.id) },
+                        onMemoChange = onMemoChange,
+                        onStopEditing = stopEditing,
+                        onMemoMoveCategoryClick = { memo ->
+                            onDialogRequested(MemoScreenDialog.MemoMove(memoId = memo.id, categoryId = memo.categoryId))
+                        },
+                        onMemoDeleteClick = onDeleteMemoClick,
+                        onMemoPositionsChange = onMemoPositionsChange,
+                    )
+                }
             }
         }
 
