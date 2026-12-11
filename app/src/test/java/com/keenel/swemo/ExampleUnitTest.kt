@@ -1,4 +1,4 @@
-package com.example.swemo
+package com.keenel.swemo
 
 import org.junit.Test
 

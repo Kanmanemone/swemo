@@ -1,4 +1,4 @@
-package com.example.swemo
+package com.keenel.swemo
 
 import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
