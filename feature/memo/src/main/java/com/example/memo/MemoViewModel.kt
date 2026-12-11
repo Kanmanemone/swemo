@@ -6,11 +6,6 @@ import com.example.data.MemoRepository
 import com.example.data.UserDataRepository
 import com.example.model.Category
 import com.example.model.Memo
-import androidx.compose.foundation.text.input.TextFieldState
-import com.example.memo.components.bulletedListTextFieldState
-import com.example.memo.components.setBulletedListText
-import com.example.memo.components.toBulletedListText
-import com.example.memo.components.toMemoContents
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MemoViewModel @Inject constructor(
     private val repository: MemoRepository,
@@ -56,7 +52,6 @@ class MemoViewModel @Inject constructor(
         initialValue = null
     )
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private val memos: StateFlow<List<Memo>> =
         selectedCategory
             .map { category -> category?.id }
@@ -74,30 +69,10 @@ class MemoViewModel @Inject constructor(
                 initialValue = emptyList()
             )
 
-    // 저장할 때 어느 메모(id, categoryId)에 쓸지. id가 0이면 새 메모. 내용(contents)은 editorTextState가 원본이다
-    private val editTarget = MutableStateFlow(defaultEditTarget())
-
-    /**
-     * MemoChatBar 입력란의 상태. 편집 중인 메모 내용의 원본이다.
-     *
-     * - 저장할 때 이 텍스트를 한 번 MemoContent 목록으로 바꿔 [editTarget]에 담는다.
-     */
-    internal val editorTextState: TextFieldState = bulletedListTextFieldState()
-
     // 마지막으로 연 카테고리를 기억: 선택이 바뀔 때마다 저장한다
     init {
         viewModelScope.launch {
             selectedCategoryId.filterNotNull().collect(userDataRepository::setLastSelectedCategoryId)
-        }
-    }
-
-    // 화면에 보이는 카테고리가 바뀌면(선택, 추가, 삭제 등 이유를 가리지 않고) 에디터를 비운다
-    init {
-        viewModelScope.launch {
-            selectedCategory
-                .map { category -> category?.id }
-                .distinctUntilChanged()
-                .collect { resetEditor() }
         }
     }
 
@@ -106,8 +81,7 @@ class MemoViewModel @Inject constructor(
         categories,
         selectedCategory,
         memos,
-        editTarget
-    ) { categories, selectedCategory, memos, editTarget ->
+    ) { categories, selectedCategory, memos ->
         val isCategoryListLoaded = categories != null
         val hasNoCategory = isCategoryListLoaded && categories.isEmpty()
 
@@ -122,11 +96,6 @@ class MemoViewModel @Inject constructor(
                     .flatMap { it.contents }
                     .map { it.label }
                     .toSet(),
-            editorState =
-                MemoUiState.EditorState(
-                    mode = editTarget.asEditorMode(),
-                    memoId = editTarget.id.takeIf { it > 0L },
-                )
         )
     }.stateIn(
         scope = viewModelScope,
@@ -166,39 +135,14 @@ class MemoViewModel @Inject constructor(
     // Category - D
     fun deleteCategory(categoryId: Long) {
         viewModelScope.launch {
-            val deletedCategoryId = repository.deleteCategory(categoryId)
-            // 만약 MemoChatBar에서 편집 중인 메모가 삭제한 카테고리에 속했다면, 해당 편집을 취소
-            if (deletedCategoryId == editTarget.value.categoryId) {
-                resetEditor()
-            }
-        }
-    }
-
-    // Memo - C
-    fun addMemo(categoryId: Long) {
-        val memo = editTarget.value
-        viewModelScope.launch {
-            repository.insertMemo(memo.copy(categoryId = categoryId, contents = editorTextState.text.toMemoContents()))
-            resetEditor()
+            repository.deleteCategory(categoryId)
         }
     }
 
     // Memo - U
-    fun updateMemo() {
-        val memo = editTarget.value
-        viewModelScope.launch {
-            repository.updateMemo(memo.copy(contents = editorTextState.text.toMemoContents()))
-            resetEditor()
-        }
-    }
-
     fun moveMemo(memoId: Long, categoryId: Long) {
         viewModelScope.launch {
             repository.updateMemoCategory(memoId, categoryId)
-            // 옮긴 메모가 만약 MemoChatBar에서 편집 중인 메모였다면, 해당 편집을 취소 (그대로 저장하면 원래 카테고리로 되돌아간다)
-            if (memoId == editTarget.value.id) {
-                resetEditor()
-            }
         }
     }
 
@@ -211,34 +155,13 @@ class MemoViewModel @Inject constructor(
     // Memo - D
     fun deleteMemo(memoId: Long) {
         viewModelScope.launch {
-            val deletedMemoId = repository.deleteMemo(memoId)
-            // 삭제한 메모가 만약 MemoChatBar에서 편집 중인 메모였다면, 해당 편집을 취소
-            if (deletedMemoId == editTarget.value.id) {
-                resetEditor()
-            }
+            repository.deleteMemo(memoId)
         }
     }
 
     // event - etc
     fun selectCategory(categoryId: Long) {
         selectedCategoryId.value = categoryId
-    }
-
-    fun copyMemoToEditor(memo: Memo) {
-        loadIntoEditor(memo)
-    }
-
-    fun clearEditor() {
-        resetEditor()
-    }
-
-    private fun resetEditor() {
-        loadIntoEditor(defaultEditTarget())
-    }
-
-    private fun loadIntoEditor(memo: Memo) {
-        editTarget.value = memo
-        editorTextState.setBulletedListText(memo.contents.toBulletedListText())
     }
 }
 
@@ -258,14 +181,3 @@ private fun determineCategory(
         // 선택된 카테고리가, (카테고리 삭제 등의 이유로) 리스트에 없음 → 첫 번째 카테고리 자동 선택
             ?: categories.first()
     }
-
-private fun defaultEditTarget(): Memo =
-    Memo(
-        categoryId = 0L,
-        id = 0L,
-        contents = emptyList()
-    )
-
-// Memo.id가 1 이상이면 Database에 있는 Memo라는 의미이므로 Update 모드
-private fun Memo.asEditorMode(): EditorMode =
-    if (id > 0L) EditorMode.Update else EditorMode.Insert
