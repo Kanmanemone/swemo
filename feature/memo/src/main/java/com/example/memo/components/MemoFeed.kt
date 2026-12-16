@@ -2,9 +2,11 @@ package com.example.memo.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,6 +30,7 @@ import com.example.ui.MemoPreviewParameterProvider
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoFeed(
     memos: List<Memo>,
@@ -71,7 +74,9 @@ internal fun MemoFeed(
         mutableStateOf(memos)
     }
 
-    LazyColumn(
+    ItemAnchoredLazyColumn(
+        anchoredItemKey = editingMemoId,
+        anchorInsets = WindowInsets.imeAnimationTarget,
         modifier = modifier,
         state = listState,
         verticalArrangement = Arrangement.Bottom,
