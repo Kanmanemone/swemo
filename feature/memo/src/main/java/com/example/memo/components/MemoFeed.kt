@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
@@ -76,7 +77,7 @@ internal fun MemoFeed(
 
     ItemAnchoredLazyColumn(
         anchoredItemKey = editingMemoId,
-        anchorInsets = WindowInsets.imeAnimationTarget,
+        anchorBottom = WindowInsets.imeAnimationTarget.asPaddingValues().calculateBottomPadding(),
         modifier = modifier,
         state = listState,
         verticalArrangement = Arrangement.Bottom,
@@ -115,7 +116,7 @@ internal fun MemoFeed(
                                 key = memo.id,
                                 dragState = dragState,
                                 listState = listState,
-                                onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to) },
+                                onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to, Memo::id) },
                                 onDragEnd = { onMemoPositionsChange(itemsInListOrder.map(Memo::id)) },
                                 onLongPress = {
                                     focusManager.clearFocus() // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
