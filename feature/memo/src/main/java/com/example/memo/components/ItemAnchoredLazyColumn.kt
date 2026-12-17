@@ -33,7 +33,7 @@ internal fun ItemAnchoredLazyColumn(
     val anchorBottomPx = anchorInsets.getBottom(density)
 
     if (anchorBottomPx > 0) {
-        LaunchedEffect(state) {
+        LaunchedEffect(state, anchoredItemKey) {
             val layout = state.layoutInfo
             val item = layout.visibleItemsInfo.firstOrNull { it.key == anchoredItemKey }
                 ?: return@LaunchedEffect
