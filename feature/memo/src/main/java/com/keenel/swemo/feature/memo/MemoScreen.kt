@@ -20,7 +20,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +47,6 @@ import com.keenel.swemo.feature.memo.components.MoveMemoDialog
 import com.keenel.swemo.feature.memo.components.RenameCategoryDialog
 import com.keenel.swemo.model.Category
 import com.keenel.swemo.model.Memo
-import com.keenel.swemo.feature.memo.components.bulletedListTextFieldState
 import com.keenel.swemo.ui.CategoryPreviewParameterProvider
 import com.keenel.swemo.ui.DevicePreviews
 import com.keenel.swemo.ui.MemoPreviewParameterProvider
@@ -72,22 +70,17 @@ fun MemoScreen(
         uiState = uiState,
         drawerState = drawerState,
         dialogState = dialogState,
-        editorTextState = viewModel.editorTextState,
         // events - crud
         /* Category - C */ onAddCategoryClick = viewModel::addCategory,
         /* Category - U */ onRenameCategoryClick = viewModel::renameCategory,
         /* Category - U */ onCategoryPositionsChange = viewModel::updateCategoryPositions,
         /* Category - D */ onDeleteCategoryClick = viewModel::deleteCategory,
-        /* Memo - C */ onAddMemoClick = viewModel::addMemo,
-        /* Memo - U */ onEditMemoClick = viewModel::updateMemo,
         /* Memo - U */ onMoveMemoClick = viewModel::moveMemo,
         /* Memo - U */ onMemoPositionsChange = viewModel::updateMemoPositions,
         /* Memo - D */ onDeleteMemoClick = viewModel::deleteMemo,
         // event - etc
         onDialogRequested = { dialogState = it },
         onCategorySelected = viewModel::selectCategory,
-        onMemoClick = viewModel::copyMemoToEditor,
-        onClearAllClick = viewModel::clearEditor,
     )
 }
 
@@ -98,22 +91,17 @@ private fun MemoScreen(
     uiState: MemoUiState,
     drawerState: DrawerState,
     dialogState: MemoScreenDialog?,
-    editorTextState: TextFieldState,
     // events - crud
     /* Category - C */ onAddCategoryClick: (String) -> Unit,
     /* Category - U */ onRenameCategoryClick: (Long, String) -> Unit,
     /* Category - U */ onCategoryPositionsChange: (List<Long>) -> Unit,
     /* Category - D */ onDeleteCategoryClick: (Long) -> Unit,
-    /* Memo - C */ onAddMemoClick: (Long) -> Unit,
-    /* Memo - U */ onEditMemoClick: () -> Unit,
     /* Memo - U */ onMoveMemoClick: (Long, Long) -> Unit,
     /* Memo - U */ onMemoPositionsChange: (List<Long>) -> Unit,
     /* Memo - D */ onDeleteMemoClick: (Long) -> Unit,
     // event - etc
     onDialogRequested: (MemoScreenDialog?) -> Unit,
     onCategorySelected: (Long) -> Unit,
-    onMemoClick: (Memo) -> Unit,
-    onClearAllClick: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -126,7 +114,7 @@ private fun MemoScreen(
         }
     }
 
-    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 입력란 포커스를 푼다 (에디터는 카테고리를 옮길 때만 비운다)
+    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 포커스를 푼다
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.targetValue }.collect {
             if (it == DrawerValue.Open) {
@@ -136,7 +124,6 @@ private fun MemoScreen(
     }
 
     val selectedCategory = uiState.selectedCategory
-    val editorState = uiState.editorState
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -240,10 +227,8 @@ private fun MemoScreen(
             ) { paddingValues ->
                 MemoFeed(
                     memos = uiState.memos,
-                    editingMemoId = editorState.memoId,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = paddingValues, // 목록이 bar 밑까지 깔리고, 맨 처음·끝 항목만 bar를 비켜 선다
-                    onMemoClick = onMemoClick,
                     onMemoMoveCategoryClick = { memo ->
                         onDialogRequested(MemoScreenDialog.MemoMove(memoId = memo.id, categoryId = memo.categoryId))
                     },
@@ -410,54 +395,15 @@ fun MemoScreenPreview_Default(
             ),
             drawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
             dialogState = null,
-            editorTextState = remember { bulletedListTextFieldState() },
             onAddCategoryClick = {},
             onRenameCategoryClick = { _, _ -> },
             onCategoryPositionsChange = {},
             onDeleteCategoryClick = {},
-            onAddMemoClick = {},
-            onEditMemoClick = {},
             onMoveMemoClick = { _, _ -> },
             onMemoPositionsChange = {},
             onDeleteMemoClick = {},
             onDialogRequested = {},
             onCategorySelected = {},
-            onMemoClick = {},
-            onClearAllClick = {},
-        )
-    }
-}
-
-@DevicePreviews
-@Composable
-fun MemoScreenPreview_MemoChatBarFilled(
-    @PreviewParameter(MemoPreviewParameterProvider::class)
-    memos: List<Memo>,
-) {
-    SwemoTheme {
-        MemoScreen(
-            uiState = MemoUiState(
-                categories = emptyList(),
-                selectedCategory = Category(id = 1L, name = "category 1"),
-                memos = memos,
-                allLabels = setOf("label 3", "label 5"),
-            ),
-            drawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
-            dialogState = null,
-            editorTextState = remember { bulletedListTextFieldState("label 3: Fake memo 7\nlabel 5: Fake memo 7\nlabel 7: Fake memo 7") },
-            onAddCategoryClick = {},
-            onRenameCategoryClick = { _, _ -> },
-            onCategoryPositionsChange = {},
-            onDeleteCategoryClick = {},
-            onAddMemoClick = {},
-            onEditMemoClick = {},
-            onMoveMemoClick = { _, _ -> },
-            onMemoPositionsChange = {},
-            onDeleteMemoClick = {},
-            onDialogRequested = {},
-            onCategorySelected = {},
-            onMemoClick = {},
-            onClearAllClick = {},
         )
     }
 }
@@ -478,20 +424,15 @@ fun MemoScreenPreview_AddCategoryDialogVisible(
             ),
             drawerState = rememberDrawerState(initialValue = DrawerValue.Open),
             dialogState = MemoScreenDialog.CategoryAdd,
-            editorTextState = remember { bulletedListTextFieldState() },
             onAddCategoryClick = {},
             onRenameCategoryClick = { _, _ -> },
             onCategoryPositionsChange = {},
             onDeleteCategoryClick = {},
-            onAddMemoClick = {},
-            onEditMemoClick = {},
             onMoveMemoClick = { _, _ -> },
             onMemoPositionsChange = {},
             onDeleteMemoClick = {},
             onDialogRequested = {},
             onCategorySelected = {},
-            onMemoClick = {},
-            onClearAllClick = {},
         )
     }
 }
