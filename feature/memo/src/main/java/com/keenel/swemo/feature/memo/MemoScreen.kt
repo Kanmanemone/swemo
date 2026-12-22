@@ -5,14 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -23,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
@@ -43,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keenel.swemo.designsystem.icon.SwemoIcons
@@ -51,7 +43,6 @@ import com.keenel.swemo.designsystem.theme.SwemoTheme
 import com.keenel.swemo.feature.memo.components.AddCategoryDialog
 import com.keenel.swemo.feature.memo.components.CategorySelector
 import com.keenel.swemo.feature.memo.components.DeleteCategoryDialog
-import com.keenel.swemo.feature.memo.components.MemoChatBar
 import com.keenel.swemo.feature.memo.components.MemoFeed
 import com.keenel.swemo.feature.memo.components.MoveMemoDialog
 import com.keenel.swemo.feature.memo.components.RenameCategoryDialog
@@ -245,25 +236,6 @@ private fun MemoScreen(
                             )
                         }
                     )
-                },
-                bottomBar = {
-                    Surface {
-                        MemoChatBar(
-                            state = editorTextState,
-                            mode = editorState.mode,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(8.dp)
-                                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
-                            onSendClick = {
-                                when (editorState.mode) {
-                                    EditorMode.Insert -> onAddMemoClick(selectedCategory.id)
-                                    EditorMode.Update -> onEditMemoClick()
-                                }
-                            },
-                            onClearAllClick = onClearAllClick,
-                        )
-                    }
                 },
             ) { paddingValues ->
                 MemoFeed(

@@ -69,7 +69,7 @@ internal fun CategorySelector(
             FloatingActionButton(
                 onClick = onAddCategoryButtonClick,
                 shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary, // MemoChatBar 전송 버튼과 같은 색
+                containerColor = MaterialTheme.colorScheme.primary,
                 elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
             ) {
                 Icon(
