@@ -1,5 +1,9 @@
 package com.example.memo
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -58,6 +63,8 @@ import com.example.ui.DevicePreviews
 import com.example.ui.MemoPreviewParameterProvider
 import kotlinx.coroutines.launch
 import java.io.Serializable
+
+private const val PrivacyPolicyUrl = "https://kanmanemone.github.io/keenel-policies/swemo/privacy/"
 
 @Composable
 fun MemoScreen(
@@ -119,6 +126,14 @@ private fun MemoScreen(
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val openPrivacyPolicy = {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PrivacyPolicyUrl)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, "브라우저를 찾을 수 없습니다.", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 입력란 포커스를 푼다 (에디터는 카테고리를 옮길 때만 비운다)
     LaunchedEffect(drawerState) {
@@ -161,7 +176,18 @@ private fun MemoScreen(
         if (uiState.isLoading) {
             // 카테고리를 아직 읽는 중이라, 어느 화면을 보여 줄지 아직 모른다. 그래서 일단은 비워 두기로 한다
         } else if (selectedCategory == null) {
-            Scaffold { paddingValues ->
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = {},
+                        actions = {
+                            MemoScreenCategoryMenu(
+                                onPrivacyPolicyClick = openPrivacyPolicy,
+                            )
+                        },
+                    )
+                },
+            ) { paddingValues ->
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -214,6 +240,7 @@ private fun MemoScreen(
                                         )
                                     )
                                 },
+                                onPrivacyPolicyClick = openPrivacyPolicy,
                             )
                         }
                     )
@@ -267,8 +294,9 @@ private fun MemoScreen(
 
 @Composable
 private fun MemoScreenCategoryMenu(
-    onRenameClick: () -> Unit,
-    onDeleteClick: () -> Unit,
+    onPrivacyPolicyClick: () -> Unit,
+    onRenameClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
@@ -290,22 +318,35 @@ private fun MemoScreenCategoryMenu(
                 isExpanded = false
             }
         ) {
+            if (onRenameClick != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text("카테고리 이름 변경")
+                    },
+                    onClick = {
+                        isExpanded = false
+                        onRenameClick()
+                    }
+                )
+            }
+            if (onDeleteClick != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text("카테고리 제거")
+                    },
+                    onClick = {
+                        isExpanded = false
+                        onDeleteClick()
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = {
-                    Text("카테고리 이름 변경")
+                    Text("개인정보 처리방침")
                 },
                 onClick = {
                     isExpanded = false
-                    onRenameClick()
-                }
-            )
-            DropdownMenuItem(
-                text = {
-                    Text("카테고리 제거")
-                },
-                onClick = {
-                    isExpanded = false
-                    onDeleteClick()
+                    onPrivacyPolicyClick()
                 }
             )
         }
