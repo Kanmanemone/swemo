@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -64,23 +65,27 @@ fun MemoScreen(
     // ui element state
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     var dialogState by rememberSaveable { mutableStateOf<MemoScreenDialog?>(null) }
+    var editingMemoId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     MemoScreen(
         // states
         uiState = uiState,
         drawerState = drawerState,
         dialogState = dialogState,
+        editingMemoId = editingMemoId,
         // events - crud
         /* Category - C */ onAddCategoryClick = viewModel::addCategory,
         /* Category - U */ onRenameCategoryClick = viewModel::renameCategory,
         /* Category - U */ onCategoryPositionsChange = viewModel::updateCategoryPositions,
         /* Category - D */ onDeleteCategoryClick = viewModel::deleteCategory,
+        /* Memo - U */ onMemoChange = viewModel::updateMemo,
         /* Memo - U */ onMoveMemoClick = viewModel::moveMemo,
         /* Memo - U */ onMemoPositionsChange = viewModel::updateMemoPositions,
         /* Memo - D */ onDeleteMemoClick = viewModel::deleteMemo,
         // event - etc
         onDialogRequested = { dialogState = it },
         onCategorySelected = viewModel::selectCategory,
+        onEditingMemoIdChange = { editingMemoId = it },
     )
 }
 
@@ -91,17 +96,20 @@ private fun MemoScreen(
     uiState: MemoUiState,
     drawerState: DrawerState,
     dialogState: MemoScreenDialog?,
+    editingMemoId: Long?,
     // events - crud
     /* Category - C */ onAddCategoryClick: (String) -> Unit,
     /* Category - U */ onRenameCategoryClick: (Long, String) -> Unit,
     /* Category - U */ onCategoryPositionsChange: (List<Long>) -> Unit,
     /* Category - D */ onDeleteCategoryClick: (Long) -> Unit,
+    /* Memo - U */ onMemoChange: (Memo) -> Unit,
     /* Memo - U */ onMoveMemoClick: (Long, Long) -> Unit,
     /* Memo - U */ onMemoPositionsChange: (List<Long>) -> Unit,
     /* Memo - D */ onDeleteMemoClick: (Long) -> Unit,
     // event - etc
     onDialogRequested: (MemoScreenDialog?) -> Unit,
     onCategorySelected: (Long) -> Unit,
+    onEditingMemoIdChange: (Long?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
@@ -113,14 +121,27 @@ private fun MemoScreen(
             Toast.makeText(context, "브라우저를 찾을 수 없습니다.", Toast.LENGTH_SHORT).show()
         }
     }
+    val stopEditing = {
+        focusManager.clearFocus()
+        onEditingMemoIdChange(null)
+    }
 
-    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 포커스를 푼다
+    // IME가 떠 있을 땐 안드로이드가 뒤로가기를 먼저 소비해 IME만 내린다. IME가 닫혀 있을 때만 여기로 들어와 편집을 종료한다
+    BackHandler(enabled = editingMemoId != null, onBack = stopEditing)
+
+    // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 포커스를 풀고 편집을 마친다
     LaunchedEffect(drawerState) {
         snapshotFlow { drawerState.targetValue }.collect {
             if (it == DrawerValue.Open) {
-                focusManager.clearFocus()
+                stopEditing()
             }
         }
+    }
+
+    // 로딩이 끝난 뒤 카테고리가 바뀌거나 편집 중인 메모가 삭제·이동되면 편집 상태를 푼다
+    val editingMemoExists = editingMemoId == null || uiState.memos.any { it.id == editingMemoId }
+    LaunchedEffect(uiState.isLoading, editingMemoId, editingMemoExists) {
+        if (!uiState.isLoading && !editingMemoExists) stopEditing()
     }
 
     val selectedCategory = uiState.selectedCategory
@@ -227,8 +248,12 @@ private fun MemoScreen(
             ) { paddingValues ->
                 MemoFeed(
                     memos = uiState.memos,
+                    editingMemoId = editingMemoId,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = paddingValues, // 목록이 bar 밑까지 깔리고, 맨 처음·끝 항목만 bar를 비켜 선다
+                    onMemoClick = { onEditingMemoIdChange(it.id) },
+                    onMemoChange = onMemoChange,
+                    onStopEditing = stopEditing,
                     onMemoMoveCategoryClick = { memo ->
                         onDialogRequested(MemoScreenDialog.MemoMove(memoId = memo.id, categoryId = memo.categoryId))
                     },
@@ -395,15 +420,18 @@ fun MemoScreenPreview_Default(
             ),
             drawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
             dialogState = null,
+            editingMemoId = null,
             onAddCategoryClick = {},
             onRenameCategoryClick = { _, _ -> },
             onCategoryPositionsChange = {},
             onDeleteCategoryClick = {},
+            onMemoChange = {},
             onMoveMemoClick = { _, _ -> },
             onMemoPositionsChange = {},
             onDeleteMemoClick = {},
             onDialogRequested = {},
             onCategorySelected = {},
+            onEditingMemoIdChange = {},
         )
     }
 }
@@ -424,15 +452,18 @@ fun MemoScreenPreview_AddCategoryDialogVisible(
             ),
             drawerState = rememberDrawerState(initialValue = DrawerValue.Open),
             dialogState = MemoScreenDialog.CategoryAdd,
+            editingMemoId = null,
             onAddCategoryClick = {},
             onRenameCategoryClick = { _, _ -> },
             onCategoryPositionsChange = {},
             onDeleteCategoryClick = {},
+            onMemoChange = {},
             onMoveMemoClick = { _, _ -> },
             onMemoPositionsChange = {},
             onDeleteMemoClick = {},
             onDialogRequested = {},
             onCategorySelected = {},
+            onEditingMemoIdChange = {},
         )
     }
 }
