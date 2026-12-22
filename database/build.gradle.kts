@@ -11,7 +11,7 @@ ksp {
 }
 
 android {
-    namespace = "com.example.database"
+    namespace = "com.keenel.swemo.database"
     compileSdk = 36
 
     defaultConfig {
