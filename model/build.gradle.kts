@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.model"
+    namespace = "com.keenel.swemo.model"
     compileSdk = 36
 
     defaultConfig {

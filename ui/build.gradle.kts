@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.ui"
+    namespace = "com.keenel.swemo.ui"
     compileSdk = 36
 
     defaultConfig {

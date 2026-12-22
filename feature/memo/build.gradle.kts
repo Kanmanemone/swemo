@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.memo"
+    namespace = "com.keenel.swemo.feature.memo"
     compileSdk = 36
 
     defaultConfig {

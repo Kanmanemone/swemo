@@ -5,8 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.ExperimentalMaterial3Api
-import com.example.designsystem.theme.SwemoTheme
-import com.keenel.swemo.ui.SwemoApp
+import com.keenel.swemo.designsystem.theme.SwemoTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint

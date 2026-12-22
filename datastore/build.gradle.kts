@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.datastore"
+    namespace = "com.keenel.swemo.datastore"
     compileSdk = 36
 
     defaultConfig {
