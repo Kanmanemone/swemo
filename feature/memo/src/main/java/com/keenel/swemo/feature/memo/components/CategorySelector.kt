@@ -1,6 +1,7 @@
 package com.keenel.swemo.feature.memo.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +44,7 @@ import com.keenel.swemo.ui.DevicePreviews
 @Composable
 internal fun CategorySelector(
     categories: List<Category>,
+    selectedCategoryId: Long? = null,
     onAddCategoryButtonClick: () -> Unit,
     onCategorySelected: (Long) -> Unit,
     onRenameCategoryClick: (Category) -> Unit = {},
@@ -101,6 +104,13 @@ internal fun CategorySelector(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
+                            .then(
+                                if (category.id == selectedCategoryId) {
+                                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.shape)
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .reorderableClickable(
                                 key = category.id,
                                 dragState = dragState,
@@ -162,6 +172,7 @@ fun CategorySelectorPreview() {
                 Category(id = 2L, name = "업무"),
                 Category(id = 3L, name = "개인"),
             ),
+            selectedCategoryId = 1L,
             onAddCategoryButtonClick = {},
             onCategorySelected = {},
         )
