@@ -154,6 +154,7 @@ private fun MemoScreen(
         drawerContent = {
             CategorySelector(
                 categories = uiState.categories,
+                selectedCategoryId = uiState.selectedCategory?.id,
                 onAddCategoryButtonClick = {
                     onDialogRequested(MemoScreenDialog.CategoryAdd)
                 },
