@@ -115,7 +115,7 @@ internal fun CategorySelector(
                                 key = category.id,
                                 dragState = dragState,
                                 listState = listState,
-                                onMove = { from, to -> categoriesInOrder = categoriesInOrder.moved(from, to) },
+                                onMove = { from, to -> categoriesInOrder = categoriesInOrder.moved(from, to, Category::id) },
                                 onDragEnd = { onCategoryPositionsChange(categoriesInOrder.map(Category::id)) },
                                 onLongPress = { isMenuExpanded = true },
                                 onDragAway = { isMenuExpanded = false },

@@ -47,7 +47,7 @@ internal class ReorderableState {
     }
 
     /** @return 이번 이동으로 처음 [dragDistance]를 넘었는지. true면 호출부가 메뉴를 닫는다 */
-    fun drag(delta: Float, dragDistance: Float, listState: LazyListState, onMove: (from: Int, to: Int) -> Unit): Boolean {
+    fun drag(delta: Float, dragDistance: Float, listState: LazyListState, onMove: (fromKey: Any, toKey: Any) -> Unit): Boolean {
         dragDelta += delta
         val crossed = !menuDismissed && abs(dragDelta) > dragDistance
         if (crossed) menuDismissed = true
@@ -74,7 +74,7 @@ internal class ReorderableState {
     }
 
     /** 끌린 항목의 중심(손가락 위치 기준)이 이웃의 중간선을 넘으면 [onMove]로 알린다. */
-    private fun reorder(listState: LazyListState, onMove: (from: Int, to: Int) -> Unit) {
+    private fun reorder(listState: LazyListState, onMove: (fromKey: Any, toKey: Any) -> Unit) {
         val visibleItems = listState.layoutInfo.visibleItemsInfo
         val draggingItem = visibleItems.firstOrNull { it.key == key } ?: return
 
@@ -85,8 +85,10 @@ internal class ReorderableState {
             else -> return                                // 아직 옛 배치: 이번엔 건너뜀
         }
 
-        val targetItem = visibleItems.findTargetItem(draggingItem, startOffset + dragDelta + draggingItem.size / 2f) ?: return
-        onMove(draggingItem.index, targetItem.index)
+        val targetItem = visibleItems
+            .filter { it.contentType == draggingItem.contentType }
+            .findTargetItem(draggingItem, startOffset + dragDelta + draggingItem.size / 2f) ?: return
+        onMove(draggingItem.key, targetItem.key)
         hasMoved = true // 사용자가 손을 떼어 드래그가 끝날 때 DB 작업을 해야되는지 판단하는 용도
         pendingMoveIndex = targetItem.index // 'onMove() 발생' ~ '화면에 반영됨' 사이에 reorder() 함수 실행 막는 용도 (위에 있는 when문)
 
@@ -112,6 +114,7 @@ internal class ReorderableState {
 
 /** 끌리는 항목은 손가락 위치로 옮겨 그리고(레이아웃 자리는 그대로), 나머지 항목은 자리가 바뀔 때 애니메이션으로 옮긴다. */
 internal fun Modifier.draggedItem(itemScope: LazyItemScope, dragState: ReorderableState, key: Any, listState: LazyListState): Modifier {
+    if (dragState.key == null) return this
     val base: Modifier = if (dragState.key == key) {
         this // 끌리는 항목: 손가락을 따라가야 하니 애니메이션 없음
     } else {
@@ -139,7 +142,7 @@ internal fun Modifier.reorderableClickable(
     key: Any,
     dragState: ReorderableState,
     listState: LazyListState,
-    onMove: (from: Int, to: Int) -> Unit,
+    onMove: (fromKey: Any, toKey: Any) -> Unit,
     onDragEnd: () -> Unit,
     onLongPress: () -> Unit,
     onDragAway: () -> Unit,
@@ -242,6 +245,10 @@ internal fun List<LazyListItemInfo>.findTargetItem(
     lastOrNull { it.index > draggingItem.index && center > it.offset + it.size / 2f }
         ?: firstOrNull { it.index < draggingItem.index && center < it.offset + it.size / 2f }
 
-/** 예: [a, b, c, d].moved(0, 2) = [b, c, a, d]. 새 리스트를 돌려줘야 mutableStateOf에 대입했을 때 Compose가 알아챈다. */
-internal fun <T> List<T>.moved(from: Int, to: Int): List<T> =
-    toMutableList().apply { add(to, removeAt(from)) }
+/** 키 기준으로 항목 순서를 옮긴 새 리스트를 돌려준다. 헤더·패딩 아이템이 앞에 있어도 인덱스가 어긋나지 않는다. */
+internal fun <T> List<T>.moved(fromKey: Any, toKey: Any, keyOf: (T) -> Any): List<T> {
+    val from = indexOfFirst { keyOf(it) == fromKey }
+    val to = indexOfFirst { keyOf(it) == toKey }
+    if (from == -1 || to == -1) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
