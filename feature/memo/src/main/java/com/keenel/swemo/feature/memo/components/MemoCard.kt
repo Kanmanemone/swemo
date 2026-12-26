@@ -2,7 +2,10 @@ package com.keenel.swemo.feature.memo.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -33,6 +36,7 @@ import com.keenel.swemo.ui.DevicePreviews
 internal val MemoCardShape: Shape
     @Composable get() = CardDefaults.shape
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoCard(
     memo: Memo,
@@ -62,8 +66,12 @@ internal fun MemoCard(
                     .then(editorState?.let { Modifier.focusRequester(it.focusRequester) } ?: Modifier),
                 enabled = isEditing, // 편집 중이 아니면 막기. 글자색은 textStyle로 직접 주므로 흐려지지 않는다
                 textStyle = bulletedListTextStyle(),
-                // 첫 클릭에서는 포커스(커서)만 주고, 편집할 위치를 다시 탭할 때 IME가 뜨게 한다
-                keyboardOptions = if (isEditing) KeyboardOptions(showKeyboardOnFocus = false) else KeyboardOptions.Default,
+                // 처음 편집할 때는 커서만 놓고, 카드 간 이동 시 이미 열린 키보드는 유지한다.
+                keyboardOptions = if (isEditing) {
+                    KeyboardOptions(showKeyboardOnFocus = WindowInsets.isImeVisible)
+                } else {
+                    KeyboardOptions.Default
+                },
             )
         }
 

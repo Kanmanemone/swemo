@@ -3,7 +3,6 @@ package com.keenel.swemo.feature.memo.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,7 +42,15 @@ internal fun MemoFeed(
 ) {
     val focusManager = LocalFocusManager.current
     val dragState = remember { ReorderableState() }
-    val editingMemo = memos.firstOrNull { it.id == editingMemoId }
+
+    // 드래그 중에는 화면 순서를 여기서 바꾸고, 손을 뗄 때만 저장한다
+    var itemsInListOrder by remember(memos) {
+        // 맨 아래에 있었다면 key 기준 위치 유지 대신 맨 아래를 보여줘 새 메모가 보이게 한다. 스크롤해 둔 상태면 그대로 둔다
+        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) listState.requestScrollToItem(0)
+        mutableStateOf(memos.asReversed())
+    }
+    val editingIndex = itemsInListOrder.indexOfFirst { it.id == editingMemoId }.takeIf { it >= 0 }
+    val editingMemo = editingIndex?.let(itemsInListOrder::get)
     val editorState = remember(editingMemoId, editingMemo?.id) { editingMemo?.let(::MemoEditorState) }
     val currentEditingMemo by rememberUpdatedState(editingMemo)
     val currentOnMemoChange by rememberUpdatedState(onMemoChange)
@@ -59,17 +66,11 @@ internal fun MemoFeed(
             }
     }
 
-    // 드래그 중에는 화면 순서를 여기서 바꾸고, 손을 뗄 때만 저장한다
-    var itemsInListOrder by remember(memos) {
-        // 맨 아래에 있었다면 key 기준 위치 유지 대신 맨 아래를 보여줘 새 메모가 보이게 한다. 스크롤해 둔 상태면 그대로 둔다
-        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) listState.requestScrollToItem(0)
-        mutableStateOf(memos.asReversed())
-    }
-
-    LazyColumn(
+    ImeAnchoredLazyColumn(
+        anchoredItemKey = editingMemo?.id,
+        anchoredIndex = editingIndex,
         modifier = modifier,
         state = listState,
-        reverseLayout = true,
         contentPadding = contentPadding,
     ) {
         items(
@@ -81,7 +82,7 @@ internal fun MemoFeed(
             val isEditing = memoEditorState != null
 
             Box(
-                // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다 (reverseLayout이라 아래쪽)
+                // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다
                 modifier = Modifier
                     .draggedItem(this, dragState, memo.id, listState)
                     .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
