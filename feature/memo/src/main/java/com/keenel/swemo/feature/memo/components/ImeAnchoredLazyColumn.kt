@@ -13,11 +13,16 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -25,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 internal const val BottomPaddingKey = "BottomPadding"
+internal const val TopPaddingKey = "TopPadding"
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,25 +54,58 @@ internal fun ImeAnchoredLazyColumn(
         )
     }
 
+    var viewportHeight by remember { mutableIntStateOf(0) }
     val minBottomPaddingHeight = with(density) { contentPadding.calculateBottomPadding().roundToPx().coerceAtLeast(0) }
     val gapHeight = with(density) { gap.roundToPx().coerceAtLeast(0) }
     val currentImeHeight by remember(imeInsets, density) { derivedStateOf { imeInsets.getBottom(density) } }
     val targetImeHeight = imeTargetInsets.getBottom(density)
+    val isImeOpening = remember(state, targetImeHeight) { targetImeHeight > currentImeHeight }
 
     val paddingScaler = remember(state, density) { ImePaddingScaler() }
-    val bottomPaddingHeight by remember(targetImeHeight, imeInsets, minBottomPaddingHeight, gapHeight, density) {
+    val bottomPaddingHeight by remember(isImeOpening, targetImeHeight, imeInsets, minBottomPaddingHeight, gapHeight, density) {
         derivedStateOf {
             paddingScaler.scale(
-                currentImeHeight = currentImeHeight,
+                currentImeHeight = if (isImeOpening) targetImeHeight else currentImeHeight,
                 targetImeHeight = targetImeHeight,
                 minPaddingHeight = minBottomPaddingHeight,
                 extraPaddingHeight = gapHeight,
             )
         }
     }
+    val topPaddingHeight by remember(isImeOpening, targetImeHeight, imeInsets, density) {
+        derivedStateOf {
+            paddingScaler.scale(
+                currentImeHeight = if (isImeOpening) targetImeHeight else currentImeHeight,
+                targetImeHeight = targetImeHeight,
+                // 임시: 늘어나기 전후 모두 LazyColumn 높이로 고정
+                minPaddingHeight = viewportHeight,
+                maxPaddingHeight = viewportHeight,
+            )
+        }
+    }
+
+    if (isImeOpening) {
+        // 그리기 전에 여백 점프와 1번 아이템 위치 고정을 같은 프레임에 묶는다
+        DisposableEffect(state, targetImeHeight) {
+            val visibleItems = state.layoutInfo.visibleItemsInfo
+            if (visibleItems.firstOrNull()?.key == BottomPaddingKey) {
+                visibleItems.getOrNull(1)?.let { state.requestScrollToItem(it.index, -it.offset) }
+            }
+            onDispose {}
+        }
+    }
+
+    val shouldScroll = anchoredIndex != null && targetImeHeight > 0
+    if (shouldScroll) {
+        val targetBottomHeight = maxOf(minBottomPaddingHeight, targetImeHeight) + gapHeight
+        LaunchedEffect(state, anchoredItemKey, anchoredIndex, targetBottomHeight) {
+            // 0번은 bottomPaddingItem이라 +1
+            state.animateScrollToItem(anchoredIndex + 1, -targetBottomHeight)
+        }
+    }
 
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { viewportHeight = it.height },
         state = state,
         reverseLayout = true,
         contentPadding = horizontalPadding,
@@ -75,6 +114,9 @@ internal fun ImeAnchoredLazyColumn(
             Spacer(Modifier.measuredHeight { bottomPaddingHeight })
         }
         content()
+        item(key = TopPaddingKey, contentType = TopPaddingKey) {
+            Spacer(Modifier.measuredHeight { topPaddingHeight })
+        }
     }
 }
 
