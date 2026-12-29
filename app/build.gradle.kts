@@ -43,6 +43,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "Swemo Debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
