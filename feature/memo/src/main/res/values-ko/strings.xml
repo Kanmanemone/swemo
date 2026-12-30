@@ -1,0 +1,22 @@
+<resources>
+    <string name="memo_action_add">확인</string>
+    <string name="memo_action_cancel">취소</string>
+    <string name="memo_action_delete">제거</string>
+    <string name="memo_action_move">이동</string>
+    <string name="memo_action_rename">변경</string>
+
+    <string name="memo_category_drawer_title">카테고리</string>
+    <string name="memo_add_category_title">카테고리 추가</string>
+    <string name="memo_add_category_label">카테고리 이름</string>
+    <string name="memo_create_category_button">새 카테고리 만들기</string>
+    <string name="memo_rename_category">카테고리 이름 변경</string>
+    <string name="memo_rename_category_label">새 카테고리 이름</string>
+    <string name="memo_delete_category">카테고리 제거</string>
+    <string name="memo_delete_category_message">%1$s 카테고리를 제거할까요?</string>
+    <string name="memo_move_category">카테고리 이동</string>
+    <string name="memo_move_category_empty">옮길 수 있는 카테고리가 없어요.</string>
+
+    <string name="memo_delete_memo">메모 제거</string>
+    <string name="memo_privacy_policy">개인정보 처리방침</string>
+    <string name="memo_error_browser_not_found">브라우저를 찾을 수 없습니다.</string>
+</resources>

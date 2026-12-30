@@ -11,7 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.keenel.swemo.designsystem.icon.SwemoIcons
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.ui.DevicePreviews
 
 @Composable
@@ -26,14 +28,14 @@ internal fun DeleteCategoryDialog(
             TextButton(
                 onClick = onConfirmation,
             ) {
-                Text(text = "제거")
+                Text(text = stringResource(R.string.memo_action_delete))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest
             ) {
-                Text(text = "취소")
+                Text(text = stringResource(R.string.memo_action_cancel))
             }
         },
         icon = {
@@ -43,7 +45,7 @@ internal fun DeleteCategoryDialog(
             )
         },
         title = {
-            Text(text = "카테고리 제거")
+            Text(text = stringResource(R.string.memo_delete_category))
         },
         text = {
             Box(
@@ -51,7 +53,7 @@ internal fun DeleteCategoryDialog(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "$categoryName 카테고리를 제거할까요?",
+                    text = stringResource(R.string.memo_delete_category_message, categoryName),
                     textAlign = TextAlign.Center,
                 )
             }

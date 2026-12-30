@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -127,11 +128,12 @@ private fun MemoScreen(
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
     val context = LocalContext.current
+    val browserNotFound = stringResource(R.string.memo_error_browser_not_found)
     val openPrivacyPolicy = {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PrivacyPolicyUrl)))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, "브라우저를 찾을 수 없습니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, browserNotFound, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -199,7 +201,7 @@ private fun MemoScreen(
                             onDialogRequested(MemoScreenDialog.CategoryAdd)
                         }
                     ) {
-                        Text("새 카테고리 만들기")
+                        Text(stringResource(R.string.memo_create_category_button))
                     }
                 }
             }
@@ -321,7 +323,7 @@ private fun MemoScreenCategoryMenu(
             if (onRenameClick != null) {
                 DropdownMenuItem(
                     text = {
-                        Text("카테고리 이름 변경")
+                        Text(stringResource(R.string.memo_rename_category))
                     },
                     onClick = {
                         isExpanded = false
@@ -332,7 +334,7 @@ private fun MemoScreenCategoryMenu(
             if (onDeleteClick != null) {
                 DropdownMenuItem(
                     text = {
-                        Text("카테고리 제거")
+                        Text(stringResource(R.string.memo_delete_category))
                     },
                     onClick = {
                         isExpanded = false
@@ -342,7 +344,7 @@ private fun MemoScreenCategoryMenu(
             }
             DropdownMenuItem(
                 text = {
-                    Text("개인정보 처리방침")
+                    Text(stringResource(R.string.memo_privacy_policy))
                 },
                 onClick = {
                     isExpanded = false

@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.keenel.swemo.designsystem.icon.SwemoIcons
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.ui.DevicePreviews
 
 @Composable
@@ -33,7 +35,7 @@ internal fun AddCategoryDialog(
                 },
                 enabled = isConfirmEnabled
             ) {
-                Text(text = "확인")
+                Text(text = stringResource(R.string.memo_action_add))
             }
         },
         dismissButton = {
@@ -42,7 +44,7 @@ internal fun AddCategoryDialog(
                     onDismissRequest()
                 }
             ) {
-                Text(text = "취소")
+                Text(text = stringResource(R.string.memo_action_cancel))
             }
         },
         icon = {
@@ -52,14 +54,14 @@ internal fun AddCategoryDialog(
             )
         },
         title = {
-            Text(text = "카테고리 추가")
+            Text(text = stringResource(R.string.memo_add_category_title))
         },
         text = {
             TextField(
                 value = newCategoryName,
                 onValueChange = { newCategoryName = it },
                 placeholder = {
-                    Text("카테고리 이름")
+                    Text(stringResource(R.string.memo_add_category_label))
                 }
             )
         },

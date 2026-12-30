@@ -25,7 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.keenel.swemo.designsystem.icon.SwemoIcons
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.model.Category
 import com.keenel.swemo.ui.DevicePreviews
 
@@ -49,14 +51,14 @@ internal fun MoveMemoDialog(
                 onClick = { selectedCategoryId?.let(onConfirmation) },
                 enabled = selectedCategoryId != null,
             ) {
-                Text(text = "이동")
+                Text(text = stringResource(R.string.memo_action_move))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest
             ) {
-                Text(text = "취소")
+                Text(text = stringResource(R.string.memo_action_cancel))
             }
         },
         icon = {
@@ -67,7 +69,7 @@ internal fun MoveMemoDialog(
         },
         title = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = "카테고리 이동")
+                Text(text = stringResource(R.string.memo_move_category))
                 Text(
                     text = "$currentCategoryName → ${categories.firstOrNull { it.id == selectedCategoryId }?.name.orEmpty()}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -77,7 +79,7 @@ internal fun MoveMemoDialog(
         },
         text = {
             if (categories.isEmpty()) {
-                Text(text = "옮길 수 있는 카테고리가 없어요.")
+                Text(text = stringResource(R.string.memo_move_category_empty))
             } else {
                 LazyColumn(modifier = Modifier.selectableGroup()) {
                     items(

@@ -11,7 +11,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.keenel.swemo.designsystem.icon.SwemoIcons
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.ui.DevicePreviews
 
 @Composable
@@ -35,14 +37,14 @@ internal fun RenameCategoryDialog(
                 },
                 enabled = isConfirmEnabled
             ) {
-                Text(text = "변경")
+                Text(text = stringResource(R.string.memo_action_rename))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismissRequest
             ) {
-                Text(text = "취소")
+                Text(text = stringResource(R.string.memo_action_cancel))
             }
         },
         icon = {
@@ -52,14 +54,14 @@ internal fun RenameCategoryDialog(
             )
         },
         title = {
-            Text(text = "카테고리 이름 변경")
+            Text(text = stringResource(R.string.memo_rename_category))
         },
         text = {
             TextField(
                 value = updatedCategoryName,
                 onValueChange = { updatedCategoryName = it },
                 placeholder = {
-                    Text("새 카테고리 이름")
+                    Text(stringResource(R.string.memo_rename_category_label))
                 }
             )
         },

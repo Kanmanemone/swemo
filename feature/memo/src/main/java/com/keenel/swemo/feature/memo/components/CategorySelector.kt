@@ -34,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.keenel.swemo.designsystem.icon.SwemoIcons
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.model.Category
 import com.keenel.swemo.ui.DevicePreviews
 
@@ -59,7 +61,7 @@ internal fun CategorySelector(
             .width(250.dp),
         topBar = {
             TopAppBar(
-                title = { Text("Category") }
+                title = { Text(stringResource(R.string.memo_category_drawer_title)) }
             )
         },
         floatingActionButton = {
@@ -130,14 +132,14 @@ internal fun CategorySelector(
                                 onDismissRequest = { isMenuExpanded = false },
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("카테고리 이름 변경") },
+                                    text = { Text(stringResource(R.string.memo_rename_category)) },
                                     onClick = {
                                         isMenuExpanded = false
                                         onRenameCategoryClick(category)
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("카테고리 제거") },
+                                    text = { Text(stringResource(R.string.memo_delete_category)) },
                                     onClick = {
                                         isMenuExpanded = false
                                         onDeleteCategoryClick(category)

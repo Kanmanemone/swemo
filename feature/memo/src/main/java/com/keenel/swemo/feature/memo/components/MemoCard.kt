@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import com.keenel.swemo.designsystem.theme.SwemoTheme
+import com.keenel.swemo.feature.memo.R
 import com.keenel.swemo.model.Memo
 import com.keenel.swemo.model.MemoContent
 import com.keenel.swemo.ui.DevicePreviews
@@ -72,14 +74,14 @@ internal fun MemoCard(
                 onDismissRequest = { onMenuExpandedChange(false) },
             ) {
                 DropdownMenuItem(
-                    text = { Text("카테고리 이동") },
+                    text = { Text(stringResource(R.string.memo_move_category)) },
                     onClick = {
                         onMenuExpandedChange(false)
                         onMoveCategoryClick()
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text("메모 제거") },
+                    text = { Text(stringResource(R.string.memo_delete_memo)) },
                     onClick = {
                         onMenuExpandedChange(false)
                         onDeleteClick()
