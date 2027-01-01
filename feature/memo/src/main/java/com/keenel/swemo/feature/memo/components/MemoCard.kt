@@ -64,7 +64,6 @@ internal fun MemoCard(
                 state = state,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp)
                     .then(editorState?.let { Modifier.focusRequester(it.focusRequester) } ?: Modifier),
                 enabled = isEditing, // 편집 중이 아니면 막기. 글자색은 textStyle로 직접 주므로 흐려지지 않는다
                 textStyle = bulletedListTextStyle(),
@@ -73,6 +72,9 @@ internal fun MemoCard(
                     KeyboardOptions(showKeyboardOnFocus = WindowInsets.isImeVisible)
                 } else {
                     KeyboardOptions.Default
+                },
+                decorator = { field ->
+                    Box(Modifier.padding(16.dp), propagateMinConstraints = true) { field() }
                 },
             )
         }

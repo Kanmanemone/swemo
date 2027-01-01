@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -127,9 +126,6 @@ private fun MemoScreen(
         focusManager.clearFocus()
         onEditingMemoIdChange(null)
     }
-
-    // IME가 떠 있을 땐 안드로이드가 뒤로가기를 먼저 소비해 IME만 내린다. IME가 닫혀 있을 때만 여기로 들어와 편집을 종료한다
-    BackHandler(enabled = editingMemoId != null, onBack = stopEditing)
 
     // 버튼이든 가로 드래그든 카테고리 서랍이 열리기 시작하면, 포커스를 풀고 편집을 마친다
     LaunchedEffect(drawerState) {

@@ -139,6 +139,24 @@ internal fun BulletedListTextField(
 }
 
 /**
+ * 테마의 bodyLarge를 바탕으로 한 글자 스타일. testbed 화면의 값과 같다.
+ *
+ * - `color`: BasicTextField는 LocalContentColor를 읽지 않으므로 직접 넣는다.
+ * - `lineHeightStyle`
+ *     - `Trim.None`: 모든 줄 상자 높이를 같게 한다. 불릿을 줄 상자 가운데에 그리므로 이게 필요하다.
+ *     - `Alignment.Center`: 한글처럼 대체 글꼴이 섞여도 글자가 줄 안에서 덜 흔들린다.
+ */
+@Composable
+internal fun bulletedListTextStyle(): TextStyle =
+    MaterialTheme.typography.bodyLarge.copy(
+        color = LocalContentColor.current,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
+
+/**
  * 문단마다 그 첫 줄에 불릿을 그린다.
  *
  * - 줄바꿈으로 넘어간 줄에는 그리지 않는다. 불릿은 항목마다 하나다.
@@ -160,21 +178,3 @@ private fun DrawScope.drawBullets(
         drawText(bulletLayout, topLeft = Offset(0f, topOffset) + scroll)
     }
 }
-
-/**
- * 테마의 bodyLarge를 바탕으로 한 글자 스타일. testbed 화면의 값과 같다.
- *
- * - `color`: BasicTextField는 LocalContentColor를 읽지 않으므로 직접 넣는다.
- * - `lineHeightStyle`
- *     - `Trim.None`: 모든 줄 상자 높이를 같게 한다. 불릿을 줄 상자 가운데에 그리므로 이게 필요하다.
- *     - `Alignment.Center`: 한글처럼 대체 글꼴이 섞여도 글자가 줄 안에서 덜 흔들린다.
- */
-@Composable
-internal fun bulletedListTextStyle(): TextStyle =
-    MaterialTheme.typography.bodyLarge.copy(
-        color = LocalContentColor.current,
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.None,
-        ),
-    )
