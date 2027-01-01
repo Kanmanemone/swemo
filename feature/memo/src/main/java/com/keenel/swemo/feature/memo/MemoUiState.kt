@@ -9,15 +9,4 @@ data class MemoUiState(
     val selectedCategory: Category? = null,
     val memos: List<Memo> = emptyList(),
     val allLabels: Set<String> = emptySet(),
-    val editorState: EditorState = EditorState()
-) {
-    data class EditorState(
-        val mode: EditorMode = EditorMode.Insert,
-        val memoId: Long? = null,
-    )
-}
-
-enum class EditorMode {
-    Insert,
-    Update,
-}
+)
