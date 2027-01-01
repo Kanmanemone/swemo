@@ -8,10 +8,13 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -21,6 +24,8 @@ import com.keenel.swemo.designsystem.theme.SwemoTheme
 import com.keenel.swemo.model.Memo
 import com.keenel.swemo.ui.DevicePreviews
 import com.keenel.swemo.ui.MemoPreviewParameterProvider
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 
 @Composable
 internal fun MemoFeed(
@@ -28,6 +33,8 @@ internal fun MemoFeed(
     editingMemoId: Long? = null,
     modifier: Modifier = Modifier,
     onMemoClick: (Memo) -> Unit = {},
+    onMemoChange: (Memo) -> Unit = {},
+    onStopEditing: () -> Unit = {},
     onMemoMoveCategoryClick: (Memo) -> Unit = {},
     onMemoDeleteClick: (Long) -> Unit = {},
     onMemoPositionsChange: (List<Long>) -> Unit = {},
@@ -36,6 +43,22 @@ internal fun MemoFeed(
 ) {
     val focusManager = LocalFocusManager.current
     val dragState = remember { ReorderableState() }
+    val editingMemo = memos.firstOrNull { it.id == editingMemoId }
+    val editorState = remember(editingMemoId, editingMemo?.id) { editingMemo?.let(::MemoEditorState) }
+    val currentEditingMemo by rememberUpdatedState(editingMemo)
+    val currentOnMemoChange by rememberUpdatedState(onMemoChange)
+
+    LaunchedEffect(editorState) {
+        editorState ?: return@LaunchedEffect
+        editorState.focusRequester.requestFocus()
+        snapshotFlow { editorState.textFieldState.text.toString() }
+            .drop(1) // 초기값은 이미 DB에 있는 내용이라 저장하지 않는다
+            .distinctUntilChanged()
+            .collect { text ->
+                currentEditingMemo?.let { currentOnMemoChange(it.copy(contents = text.toMemoContents())) }
+            }
+    }
+
     // 드래그 중에는 화면 순서를 여기서 바꾸고, 손을 뗄 때만 저장한다
     var itemsInListOrder by remember(memos) {
         // 맨 아래에 있었다면 key 기준 위치 유지 대신 맨 아래를 보여줘 새 메모가 보이게 한다. 스크롤해 둔 상태면 그대로 둔다
@@ -54,6 +77,8 @@ internal fun MemoFeed(
             key = Memo::id
         ) { memo ->
             var isMenuExpanded by remember { mutableStateOf(false) }
+            val memoEditorState = editorState?.takeIf { it.memoId == memo.id }
+            val isEditing = memoEditorState != null
 
             Box(
                 // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다 (reverseLayout이라 아래쪽)
@@ -63,32 +88,35 @@ internal fun MemoFeed(
             ) {
                 MemoCard(
                     memo = memo,
-                    isEditing = memo.id == editingMemoId,
+                    editorState = memoEditorState,
                     isMenuExpanded = isMenuExpanded,
                     onMenuExpandedChange = { isMenuExpanded = it },
                     onMoveCategoryClick = { onMemoMoveCategoryClick(memo) },
                     onDeleteClick = { onMemoDeleteClick(memo.id) },
                 )
 
-                // 카드의 터치 입력은 모두 이 투명한 덮개가 받는다
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clip(MemoCardShape)
-                        .reorderableClickable(
-                            key = memo.id,
-                            dragState = dragState,
-                            listState = listState,
-                            onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to) },
-                            onDragEnd = { onMemoPositionsChange(itemsInListOrder.asReversed().map(Memo::id)) },
-                            onLongPress = {
-                                focusManager.clearFocus() // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
-                                isMenuExpanded = true
-                            },
-                            onDragAway = { isMenuExpanded = false },
-                            onClick = { onMemoClick(memo) },
-                        ),
-                )
+                // 편집 중이 아닐 때만 투명 덮개가 탭·길게 누르기·드래그를 받는다. 편집 중엔 TextField가 직접 터치를 받는다
+                if (!isEditing) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(MemoCardShape)
+                            .reorderableClickable(
+                                key = memo.id,
+                                dragState = dragState,
+                                listState = listState,
+                                onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to) },
+                                onDragEnd = { onMemoPositionsChange(itemsInListOrder.asReversed().map(Memo::id)) },
+                                onLongPress = {
+                                    focusManager.clearFocus() // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
+                                    onStopEditing()
+                                    isMenuExpanded = true
+                                },
+                                onDragAway = { isMenuExpanded = false },
+                                onClick = { onMemoClick(memo) },
+                            ),
+                    )
+                }
             }
         }
     }

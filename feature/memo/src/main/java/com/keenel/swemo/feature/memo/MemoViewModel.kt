@@ -8,6 +8,7 @@ import com.keenel.swemo.model.Category
 import com.keenel.swemo.model.Memo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -69,10 +70,16 @@ class MemoViewModel @Inject constructor(
                 initialValue = emptyList()
             )
 
+    // 저장 요청을 순서대로 처리해, 빠른 입력 뒤 DB 쓰기 순서가 뒤바뀌지 않게 한다
+    private val saveRequests = Channel<Memo>(Channel.UNLIMITED)
+
     // 마지막으로 연 카테고리를 기억: 선택이 바뀔 때마다 저장한다
     init {
         viewModelScope.launch {
             selectedCategoryId.filterNotNull().collect(userDataRepository::setLastSelectedCategoryId)
+        }
+        viewModelScope.launch {
+            for (memo in saveRequests) repository.updateMemo(memo)
         }
     }
 
@@ -140,6 +147,10 @@ class MemoViewModel @Inject constructor(
     }
 
     // Memo - U
+    fun updateMemo(memo: Memo) {
+        saveRequests.trySend(memo)
+    }
+
     fun moveMemo(memoId: Long, categoryId: Long) {
         viewModelScope.launch {
             repository.updateMemoCategory(memoId, categoryId)
