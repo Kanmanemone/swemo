@@ -31,6 +31,10 @@ internal fun bulletedListTextFieldState(initialText: String = ""): TextFieldStat
 /** 아무것도 입력하지 않았는지. [SENTINEL]만 남은 상태다. */
 internal fun TextFieldState.isBulletedListEmpty(): Boolean = text.length <= 1
 
+/** 맨 앞 sentinel을 제외하고 공백이나 개행만 있는지도 확인한다. */
+internal fun TextFieldState.isBulletedListBlank(): Boolean =
+    text.all { it == SENTINEL || it.isWhitespace() }
+
 /** 텍스트를 통째로 바꾼다. [SENTINEL]은 여기서 다시 붙인다. */
 internal fun TextFieldState.setBulletedListText(text: String) =
     setTextAndPlaceCursorAtEnd(SENTINEL + text)

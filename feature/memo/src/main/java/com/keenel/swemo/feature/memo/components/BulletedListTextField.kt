@@ -51,6 +51,7 @@ private const val BULLET = "•  "
  * - 기본값도 `BasicTextField`와 같다. 단, [cursorBrush]와 [pillStyle]은 테마 색을 따른다.
  * - 문단 맨 앞이 `라벨: `이면 라벨을 Pill로 보여 준다. 규칙과 그리기는 `Pill.kt`에 있다.
  *
+ * @param placeholder 빈 입력란에서 불릿과 들여쓰기를 대신하는 안내 문구.
  * @param pillStyle Pill 모양.
  */
 @Composable
@@ -67,6 +68,7 @@ internal fun BulletedListTextField(
     interactionSource: MutableInteractionSource? = null,
     cursorBrush: Brush = SolidColor(LocalContentColor.current),
     decorator: TextFieldDecorator? = null,
+    placeholder: (@Composable () -> Unit)? = null,
     scrollState: ScrollState = rememberScrollState(),
     pillStyle: PillStyle = PillStyle(MaterialTheme.colorScheme.primaryContainer),
 ) {
@@ -106,7 +108,8 @@ internal fun BulletedListTextField(
              *     - 순서를 바꾸면 x = 0이 텍스트 시작점이 되어 불릿이 글자와 겹친다.
              */
             val bulletedTextField = @Composable {
-                Box(
+                val hint = placeholder?.takeIf { state.isBulletedListEmpty() }
+                val listDecoration = if (hint != null) Modifier else
                     Modifier
                         .clipToBounds() // 스크롤로 밀려난 불릿이 영역(=Box) 밖에 그려지지 않게
                         .drawBehind {
@@ -121,9 +124,12 @@ internal fun BulletedListTextField(
                                 drawBullets(layout, bulletLayout, scroll)
                             }
                         }
-                        .padding(start = bulletGutter),
+                        .padding(start = bulletGutter)
+                Box(
+                    modifier = listDecoration,
                     propagateMinConstraints = true, // innerTextField가 글자 폭으로 줄지 않고 남은 영역을 꽉 채우게
                 ) {
+                    hint?.invoke()
                     innerTextField()
                 }
             }

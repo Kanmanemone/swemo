@@ -16,6 +16,7 @@
     <string name="memo_move_category">Move category</string>
     <string name="memo_move_category_empty">No other categories available.</string>
 
+    <string name="memo_new_placeholder">New memo</string>
     <string name="memo_delete_memo">Delete memo</string>
     <string name="memo_privacy_policy">Privacy policy</string>
     <string name="memo_error_browser_not_found">No browser found.</string>

@@ -52,6 +52,7 @@ internal fun MemoCard(
     val state = editorState?.textFieldState
         ?: remember(memo.contents) { bulletedListTextFieldState(memo.contents.toBulletedListText()) }
     val isEditing = editorState != null
+    val isNewMemo = memo.id < 0L
 
     Box(modifier = modifier.fillMaxWidth()) {
         Card(
@@ -67,14 +68,25 @@ internal fun MemoCard(
                     .then(editorState?.let { Modifier.focusRequester(it.focusRequester) } ?: Modifier),
                 enabled = isEditing, // 편집 중이 아니면 막기. 글자색은 textStyle로 직접 주므로 흐려지지 않는다
                 textStyle = bulletedListTextStyle(),
-                // 처음 편집할 때는 커서만 놓고, 카드 간 이동 시 이미 열린 키보드는 유지한다.
-                keyboardOptions = if (isEditing) {
+                // 새 메모는 탭 즉시 키보드를 열고, 기존 메모는 커서만 놓되 카드 간 이동 시 열린 키보드는 유지한다.
+                keyboardOptions = if (isEditing && !isNewMemo) {
                     KeyboardOptions(showKeyboardOnFocus = WindowInsets.isImeVisible)
                 } else {
                     KeyboardOptions.Default
                 },
                 decorator = { field ->
                     Box(Modifier.padding(16.dp), propagateMinConstraints = true) { field() }
+                },
+                placeholder = if (isNewMemo) {
+                    {
+                        Text(
+                            text = stringResource(R.string.memo_new_placeholder),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    null
                 },
             )
         }
