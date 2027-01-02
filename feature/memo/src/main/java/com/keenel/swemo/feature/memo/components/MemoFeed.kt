@@ -109,6 +109,7 @@ internal fun MemoFeed(
         },
         state = listState,
         contentPadding = contentPadding,
+        gap = 24.dp,
         imeInsets = imeInsets,
         imeTargetInsets = imeTargetInsets,
     ) {
