@@ -1,9 +1,14 @@
 package com.keenel.swemo.feature.memo.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -30,6 +35,7 @@ import com.keenel.swemo.ui.MemoPreviewParameterProvider
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MemoFeed(
     memos: List<Memo>,
@@ -43,6 +49,8 @@ internal fun MemoFeed(
     onMemoPositionsChange: (List<Long>) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
+    imeInsets: WindowInsets = WindowInsets.ime,
+    imeTargetInsets: WindowInsets = WindowInsets.imeAnimationTarget,
 ) {
     val focusManager = LocalFocusManager.current
     val dragState = remember { ReorderableState() }
@@ -57,11 +65,17 @@ internal fun MemoFeed(
 
     // 드래그 중에는 화면 순서를 여기서 바꾸고, 손을 뗄 때만 저장한다
     var itemsInListOrder by remember(memos) { mutableStateOf(memos.asReversed()) }
+    val movePersistedMemo: (Any, Any) -> Unit = { from, to ->
+        if ((to as? Long ?: 0L) > 0L) {
+            itemsInListOrder = itemsInListOrder.moved(from, to, Memo::id)
+        }
+    }
     DisposableEffect(memos) {
         // 맨 아래에 있었다면 key 기준 위치 유지 대신 맨 아래를 보여줘 새 메모가 보이게 한다. 스크롤해 둔 상태면 그대로 둔다
-        if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) listState.requestScrollToItem(0)
+        if ((editingMemoId ?: 0L) >= 0L && listState.isAtBottom()) listState.requestScrollToItem(0)
         onDispose {}
     }
+
     val editingIndex = itemsInListOrder.indexOfFirst { it.id == editingMemoId }.takeIf { it >= 0 }
     val editingMemo = editingIndex?.let(itemsInListOrder::get)
     val editorState = remember(editingMemoId, editingMemo?.id) { editingMemo?.let(::MemoEditorState) }
@@ -72,10 +86,16 @@ internal fun MemoFeed(
         editorState ?: return@LaunchedEffect
         editorState.focusRequester.requestFocus()
         snapshotFlow { editorState.textFieldState.text.toString() }
-            .drop(1) // 초기값은 이미 DB에 있는 내용이라 저장하지 않는다
+            .drop(1) // 초기값은 이미 DB에 있거나 빈 새 메모이므로 저장하지 않는다
             .distinctUntilChanged()
             .collect { text ->
-                currentEditingMemo?.let { currentOnMemoChange(it.copy(contents = text.toMemoContents())) }
+                val target = currentEditingMemo ?: return@collect
+                val contents = if (target.id < 0L && editorState.textFieldState.isBulletedListBlank()) {
+                    emptyList()
+                } else {
+                    text.toMemoContents()
+                }
+                currentOnMemoChange(target.copy(contents = contents))
             }
     }
 
@@ -89,11 +109,14 @@ internal fun MemoFeed(
         },
         state = listState,
         contentPadding = contentPadding,
+        imeInsets = imeInsets,
+        imeTargetInsets = imeTargetInsets,
     ) {
         items(
             items = itemsInListOrder,
             key = Memo::id
         ) { memo ->
+            val isNewMemo = memo.id < 0L
             var isMenuExpanded by remember { mutableStateOf(false) }
             val memoEditorState = editorState?.takeIf { it.memoId == memo.id }
             val isEditing = memoEditorState != null
@@ -101,7 +124,15 @@ internal fun MemoFeed(
             Box(
                 // 간격을 항목에 포함해야 자리 이동 애니메이션이 카드와 함께 움직인다
                 modifier = Modifier
-                    .draggedItem(this, dragState, memo.id, listState)
+                    .then(
+                        if (isNewMemo) {
+                            // 빈 슬롯의 등장·퇴장 fade만 애니메이션한다. placementSpec을 켜 두면 IME 여백 변화 때 새 메모만 스프링으로 뒤처진다
+                            if (memo.contents.isEmpty()) Modifier.animateItem(placementSpec = null)
+                            else Modifier
+                        } else {
+                            Modifier.draggedItem(this, dragState, memo.id, listState)
+                        }
+                    )
                     .padding(start = 8.dp, end = 8.dp, bottom = 4.dp),
             ) {
                 MemoCard(
@@ -115,30 +146,40 @@ internal fun MemoFeed(
 
                 // 편집 중이 아닐 때만 투명 덮개가 탭·길게 누르기·드래그를 받는다. 편집 중엔 TextField가 직접 터치를 받는다
                 if (!isEditing) {
+                    val overlayModifier = if (isNewMemo) {
+                        Modifier.clickable { onMemoClick(memo) }
+                    } else {
+                        Modifier.reorderableClickable(
+                            key = memo.id,
+                            dragState = dragState,
+                            listState = listState,
+                            onMove = movePersistedMemo,
+                            onDragEnd = {
+                                onMemoPositionsChange(itemsInListOrder.asReversed().map(Memo::id).filter { it > 0L })
+                            },
+                            onLongPress = {
+                                // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
+                                finishEditing()
+                                isMenuExpanded = true
+                            },
+                            onDragAway = { isMenuExpanded = false },
+                            onClick = { onMemoClick(memo) },
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .matchParentSize()
                             .clip(MemoCardShape)
-                            .reorderableClickable(
-                                key = memo.id,
-                                dragState = dragState,
-                                listState = listState,
-                                onMove = { from, to -> itemsInListOrder = itemsInListOrder.moved(from, to, Memo::id) },
-                                onDragEnd = { onMemoPositionsChange(itemsInListOrder.asReversed().map(Memo::id)) },
-                                onLongPress = {
-                                    // 입력란에 포커스가 남아 있으면 메뉴가 닫힐 때 키보드가 다시 뜬다
-                                    finishEditing()
-                                    isMenuExpanded = true
-                                },
-                                onDragAway = { isMenuExpanded = false },
-                                onClick = { onMemoClick(memo) },
-                            ),
+                            .then(overlayModifier),
                     )
                 }
             }
         }
     }
 }
+
+private fun LazyListState.isAtBottom(): Boolean =
+    firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 @DevicePreviews
 @Composable
@@ -148,7 +189,7 @@ fun MemoFeedPreview(
 ) {
     SwemoTheme {
         MemoFeed(
-            memos = memos
+            memos = memos,
         )
     }
 }

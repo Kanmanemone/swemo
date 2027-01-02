@@ -78,14 +78,17 @@ fun MemoScreen(
         /* Category - U */ onRenameCategoryClick = viewModel::renameCategory,
         /* Category - U */ onCategoryPositionsChange = viewModel::updateCategoryPositions,
         /* Category - D */ onDeleteCategoryClick = viewModel::deleteCategory,
-        /* Memo - U */ onMemoChange = viewModel::updateMemo,
+        /* Memo - C / U */ onMemoChange = viewModel::updateMemo,
         /* Memo - U */ onMoveMemoClick = viewModel::moveMemo,
         /* Memo - U */ onMemoPositionsChange = viewModel::updateMemoPositions,
         /* Memo - D */ onDeleteMemoClick = viewModel::deleteMemo,
         // event - etc
         onDialogRequested = { dialogState = it },
         onCategorySelected = viewModel::selectCategory,
-        onEditingMemoIdChange = { editingMemoId = it },
+        onEditingMemoIdChange = { nextId ->
+            if ((editingMemoId ?: 0L) < 0L && nextId != editingMemoId) viewModel.stopEditing()
+            editingMemoId = nextId
+        },
     )
 }
 
@@ -102,7 +105,7 @@ private fun MemoScreen(
     /* Category - U */ onRenameCategoryClick: (Long, String) -> Unit,
     /* Category - U */ onCategoryPositionsChange: (List<Long>) -> Unit,
     /* Category - D */ onDeleteCategoryClick: (Long) -> Unit,
-    /* Memo - U */ onMemoChange: (Memo) -> Unit,
+    /* Memo - C / U */ onMemoChange: (Memo) -> Unit,
     /* Memo - U */ onMoveMemoClick: (Long, Long) -> Unit,
     /* Memo - U */ onMemoPositionsChange: (List<Long>) -> Unit,
     /* Memo - D */ onDeleteMemoClick: (Long) -> Unit,

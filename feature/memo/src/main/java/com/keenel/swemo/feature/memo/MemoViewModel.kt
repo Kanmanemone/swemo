@@ -6,6 +6,7 @@ import com.keenel.swemo.data.MemoRepository
 import com.keenel.swemo.data.UserDataRepository
 import com.keenel.swemo.model.Category
 import com.keenel.swemo.model.Memo
+import com.keenel.swemo.model.MemoContent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -71,7 +72,9 @@ class MemoViewModel @Inject constructor(
             )
 
     // 저장 요청을 순서대로 처리해, 빠른 입력 뒤 DB 쓰기 순서가 뒤바뀌지 않게 한다
-    private val saveRequests = Channel<Memo>(Channel.UNLIMITED)
+    private val saveRequests = Channel<suspend () -> Unit>(Channel.UNLIMITED)
+    private val draftSaver = DraftSaver(repository)
+    private var lastVisibleMemos: List<Memo> = emptyList()
 
     // 마지막으로 연 카테고리를 기억: 선택이 바뀔 때마다 저장한다
     init {
@@ -79,7 +82,7 @@ class MemoViewModel @Inject constructor(
             selectedCategoryId.filterNotNull().collect(userDataRepository::setLastSelectedCategoryId)
         }
         viewModelScope.launch {
-            for (memo in saveRequests) repository.updateMemo(memo)
+            for (save in saveRequests) save()
         }
     }
 
@@ -88,18 +91,25 @@ class MemoViewModel @Inject constructor(
         categories,
         selectedCategory,
         memos,
-    ) { categories, selectedCategory, memos ->
+        draftSaver.syncState,
+    ) { categories, selectedCategory, memos, draft ->
         val isCategoryListLoaded = categories != null
         val hasNoCategory = isCategoryListLoaded && categories.isEmpty()
+        val persistedMemos = draft.filterVisible(memos, lastVisibleMemos).also { lastVisibleMemos = it }
+        val visibleMemos = if (selectedCategory != null) {
+            persistedMemos + draft.draftSlots(selectedCategory.id)
+        } else {
+            persistedMemos
+        }
 
         MemoUiState(
             // 보여 줄 카테고리가 아직 없고, "카테고리가 하나도 없음"도 확인되지 않았으면 로딩 중
             isLoading = selectedCategory == null && !hasNoCategory,
             categories = categories.orEmpty(),
             selectedCategory = selectedCategory,
-            memos = memos,
+            memos = visibleMemos,
             allLabels =
-                memos.asSequence()
+                persistedMemos.asSequence()
                     .flatMap { it.contents }
                     .map { it.label }
                     .toSet(),
@@ -146,9 +156,17 @@ class MemoViewModel @Inject constructor(
         }
     }
 
-    // Memo - U
+    // Memo - C / U
     fun updateMemo(memo: Memo) {
-        saveRequests.trySend(memo)
+        if (memo.id < 0L) {
+            saveRequests.trySend { draftSaver.save(memo.categoryId, memo.contents) }
+        } else {
+            saveRequests.trySend { repository.updateMemo(memo) }
+        }
+    }
+
+    fun stopEditing() {
+        saveRequests.trySend { draftSaver.finish() }
     }
 
     fun moveMemo(memoId: Long, categoryId: Long) {
@@ -172,7 +190,79 @@ class MemoViewModel @Inject constructor(
 
     // event - etc
     fun selectCategory(categoryId: Long) {
+        stopEditing()
         selectedCategoryId.value = categoryId
+    }
+}
+
+internal data class DraftSyncState(
+    val draftId: Long = -1L,
+    val contents: List<MemoContent> = emptyList(),
+    val memoId: Long? = null,
+    val inserting: Boolean = false,
+    val removedId: Long? = null,
+) {
+    /** Room 목록과 저장 결과가 다른 프레임에 도착해도 작성 중인 메모가 중복·잔류 표시되지 않게 한다. */
+    fun filterVisible(memos: List<Memo>, fallback: List<Memo>): List<Memo> =
+        if (inserting) fallback
+        else memos.filterNot { it.id == memoId || it.id == removedId }
+
+    /** 작성 중인 새 메모 슬롯(음수 ID)과, 내용이 있을 때 아래에 표시할 다음 빈 슬롯을 반환한다. */
+    fun draftSlots(categoryId: Long): List<Memo> =
+        if (contents.isNotEmpty()) {
+            listOf(
+                Memo(categoryId = categoryId, id = draftId, contents = contents),
+                Memo(categoryId = categoryId, id = draftId - 1L, contents = emptyList()),
+            )
+        } else {
+            listOf(Memo(categoryId = categoryId, id = draftId, contents = emptyList()))
+        }
+}
+
+/** 새 메모 작성 중 DB 자동 저장과 표시 동기화를 담당한다. ViewModel 저장 큐에서 순차 호출한다. */
+internal class DraftSaver(private val repository: MemoRepository) {
+    private val _syncState = MutableStateFlow(DraftSyncState())
+    val syncState: StateFlow<DraftSyncState> = _syncState
+    private var lastSavedContents: List<MemoContent>? = null
+
+    suspend fun save(categoryId: Long, contents: List<MemoContent>) {
+        val normalized = contents.takeIf { it.isNotEmpty() }
+        if (normalized == lastSavedContents) return
+        val current = _syncState.value
+        val currentId = current.memoId
+        if (normalized == null) {
+            if (currentId != null) {
+                _syncState.value = DraftSyncState(draftId = current.draftId, removedId = currentId)
+                repository.deleteMemo(currentId)
+            } else {
+                _syncState.value = current.copy(contents = emptyList())
+            }
+            lastSavedContents = null
+            return
+        }
+        val memo = Memo(categoryId, currentId ?: 0L, normalized)
+        if (currentId != null) {
+            _syncState.value = current.copy(contents = normalized)
+            repository.updateMemo(memo)
+            lastSavedContents = normalized
+            return
+        }
+        _syncState.value = current.copy(contents = normalized, inserting = true)
+        val insertedId = try {
+            repository.insertMemo(memo)
+        } catch (e: Throwable) {
+            _syncState.value = DraftSyncState(draftId = current.draftId)
+            throw e
+        }
+        _syncState.value = DraftSyncState(draftId = current.draftId, contents = normalized, memoId = insertedId)
+        lastSavedContents = normalized
+    }
+
+    fun finish() {
+        val current = _syncState.value
+        val nextId = if (current.contents.isNotEmpty()) current.draftId - 1L else current.draftId
+        _syncState.value = DraftSyncState(draftId = nextId)
+        lastSavedContents = null
     }
 }
 

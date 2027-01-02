@@ -9,6 +9,7 @@ plugins {
 android {
     namespace = "com.keenel.swemo.feature.memo"
     compileSdk = 36
+    testOptions.targetSdk = 36
 
     defaultConfig {
         minSdk = 26
